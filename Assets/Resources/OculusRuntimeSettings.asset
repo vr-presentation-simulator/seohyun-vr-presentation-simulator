@@ -17,7 +17,7 @@ MonoBehaviour:
   requestsVisualFaceTracking: 1
   requestsAudioFaceTracking: 1
   enableFaceTrackingVisemesOutput: 0
-  telemetryProjectGuid: e683f4e3-4e80-435d-9eca-51fb1b1a452d
+  telemetryProjectGuid: 4455162b-540a-434f-a29f-ed4c90d90204
   bodyTrackingFidelity: 1
   bodyTrackingJointSet: 0
   allowVisibilityMesh: 0

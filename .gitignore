@@ -136,3 +136,12 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+# 추가: 면접실 작업
+*.slnx
+# Plastic SCM 흔적
+.plastic/
+ignore.conf
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
