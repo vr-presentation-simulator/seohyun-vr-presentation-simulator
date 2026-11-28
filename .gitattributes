@@ -1,0 +1,40 @@
+# Unity 텍스트 에셋: 줄바꿈을 건드리지 않는다 (Force Text 직렬화)
+*.unity      -text merge=unityyamlmerge diff
+*.prefab     -text merge=unityyamlmerge diff
+*.asset      -text merge=unityyamlmerge diff
+*.mat        -text merge=unityyamlmerge diff
+*.anim       -text merge=unityyamlmerge diff
+*.controller -text merge=unityyamlmerge diff
+*.meta       -text merge=unityyamlmerge diff
+
+*.cs   text diff=csharp
+*.md   text
+*.json text
+
+# 큰 바이너리는 Git LFS
+*.tif  filter=lfs diff=lfs merge=lfs -text
+*.tiff filter=lfs diff=lfs merge=lfs -text
+*.png  filter=lfs diff=lfs merge=lfs -text
+*.jpg  filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.psd  filter=lfs diff=lfs merge=lfs -text
+*.tga  filter=lfs diff=lfs merge=lfs -text
+*.exr  filter=lfs diff=lfs merge=lfs -text
+*.hdr  filter=lfs diff=lfs merge=lfs -text
+*.fbx  filter=lfs diff=lfs merge=lfs -text
+*.FBX  filter=lfs diff=lfs merge=lfs -text
+*.obj  filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.ttf  filter=lfs diff=lfs merge=lfs -text
+*.otf  filter=lfs diff=lfs merge=lfs -text
+*.wav  filter=lfs diff=lfs merge=lfs -text
+*.mp3  filter=lfs diff=lfs merge=lfs -text
+*.ogg  filter=lfs diff=lfs merge=lfs -text
+*.mp4  filter=lfs diff=lfs merge=lfs -text
+*.pdf  filter=lfs diff=lfs merge=lfs -text
+*.dll  filter=lfs diff=lfs merge=lfs -text
+*.so   filter=lfs diff=lfs merge=lfs -text
+*.aar  filter=lfs diff=lfs merge=lfs -text
+
+# TMP 동적 폰트 에셋 (12MB, 글자가 추가될 때마다 통째로 바뀜)
+*SDF.asset filter=lfs diff=lfs merge=lfs -text
