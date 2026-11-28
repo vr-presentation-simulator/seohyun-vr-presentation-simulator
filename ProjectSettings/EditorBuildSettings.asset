@@ -12,14 +12,14 @@ EditorBuildSettings:
     path: Assets/InterviewRoom/Scenes/InterviewRoom.unity
     guid: e1842bc2a7fbff249b817e488cfb298b
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
     path: Assets/InterviewRoom/Scenes/InterviewRoom_2v1.unity
     guid: d48b68b4fbfa5cf468851f6ef26790cf
   - enabled: 1
     path: Assets/InterviewRoom/Scenes/InterviewRoom_Group.unity
     guid: 3137cb8f9c72c9a41a5a1e7f6e08d4cb
+  - enabled: 1
+    path: Assets/Scenes/SampleScene.unity
+    guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 3e9d19d566580014ba023455e5421a37, type: 2}

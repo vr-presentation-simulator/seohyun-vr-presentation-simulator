@@ -35,38 +35,38 @@ MonoBehaviour:
   m_Name: Standalone
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: 9064500432535951772}
-  - {fileID: 4473144176398475974}
-  - {fileID: 2956303238029707572}
-  - {fileID: -9046614839744544843}
-  - {fileID: -7460192354372167219}
   - {fileID: 7576741550477102524}
-  - {fileID: 1004784882928358554}
-  - {fileID: 3063121245383499604}
-  - {fileID: -103383312893737130}
-  - {fileID: 4662245551522245899}
-  - {fileID: 6667404874049052248}
-  - {fileID: -6246833867974864556}
-  - {fileID: -3859722979513008160}
+  - {fileID: 2956303238029707572}
   - {fileID: 248255675571099418}
-  - {fileID: -5276732958984109995}
-  - {fileID: -8701816594034032260}
-  - {fileID: 3004161778695817639}
-  - {fileID: -7668009057172840885}
-  - {fileID: 6105544382572325981}
-  - {fileID: 5024242882467523528}
-  - {fileID: -6982519968413546382}
-  - {fileID: -900992678502005987}
-  - {fileID: -5938445413758074380}
   - {fileID: -4414349482101083939}
-  - {fileID: 5770992099986438761}
-  - {fileID: 7528642184358598677}
-  - {fileID: 4849099384043475661}
-  - {fileID: -5523043323266509632}
-  - {fileID: -4574661685240129464}
-  - {fileID: -4225284249087044845}
   - {fileID: -6199672457325595107}
+  - {fileID: 5770992099986438761}
+  - {fileID: 6667404874049052248}
+  - {fileID: -7668009057172840885}
+  - {fileID: 1004784882928358554}
+  - {fileID: 6105544382572325981}
+  - {fileID: -6246833867974864556}
+  - {fileID: -6982519968413546382}
+  - {fileID: -7460192354372167219}
+  - {fileID: -103383312893737130}
   - {fileID: 3930604240925850045}
+  - {fileID: -900992678502005987}
+  - {fileID: -8701816594034032260}
+  - {fileID: 3063121245383499604}
+  - {fileID: 7528642184358598677}
+  - {fileID: -5523043323266509632}
+  - {fileID: -4225284249087044845}
+  - {fileID: 4849099384043475661}
+  - {fileID: 4662245551522245899}
+  - {fileID: 5024242882467523528}
+  - {fileID: 4473144176398475974}
+  - {fileID: 3004161778695817639}
+  - {fileID: -4574661685240129464}
+  - {fileID: -9046614839744544843}
+  - {fileID: 9064500432535951772}
+  - {fileID: -5276732958984109995}
+  - {fileID: -3859722979513008160}
+  - {fileID: -5938445413758074380}
   customLoaderName: 
   m_renderMode: 1
   m_latencyOptimization: 0
@@ -550,7 +550,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 01512f11fe5096443ad972feb69271f6, type: 3}
   m_Name: SpaceWarpFeature Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.SpaceWarpFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Application SpaceWarp
   version: 1.0.0
   featureIdInternal: com.unity.openxr.feature.spacewarp
@@ -718,7 +718,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4710975c7840e7d499bbb3757c22b0a5, type: 3}
   m_Name: MetaXRSubsampledLayout Android
   m_EditorClassIdentifier: Oculus.VR::Meta.XR.MetaXRSubsampledLayout
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta XR Subsampled Layout
   version: 0.0.1
   featureIdInternal: com.meta.openxr.feature.subsampledLayout
@@ -824,7 +824,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81954520b8bbd2f458104fe69f5a7680, type: 3}
   m_Name: MetaXRSpaceWarp Android
   m_EditorClassIdentifier: Oculus.VR::Meta.XR.MetaXRSpaceWarp
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta XR Space Warp
   version: 1.0.0
   featureIdInternal: com.meta.openxr.feature.spacewarp
