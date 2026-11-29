@@ -29,6 +29,8 @@ namespace InterviewSim
         [SerializeField] bool forceXR;
 
         public static PlayerRig Instance { get; private set; }
+        /// <summary>이 방에서 이동(스틱·텔레포트)을 허용하는지 (발표장만 true)</summary>
+        public bool LocomotionAllowed => locomotionAllowed;
         public bool XRActive { get; private set; }
         public bool Seated { get; private set; }
         public Transform Head => XRActive ? xrHead : (desktop != null ? desktop.Head : null);

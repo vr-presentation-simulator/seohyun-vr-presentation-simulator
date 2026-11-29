@@ -42,8 +42,42 @@ namespace PresentationSimulator.Interview
         [Tooltip("따라오는 부드러움(클수록 빠름)")]
         [SerializeField] private float _followSpeed = 4f;
 
+        [Header("졸기 · 기침 (DistractionDirector 가 지시)")]
+        [Tooltip("졸 때 고개가 떨어지는 각도(도)")]
+        [SerializeField] private float _dozeAngle = 32f;
+        [Tooltip("고개가 다 떨어지기까지 걸리는 시간(초)")]
+        [SerializeField] private float _dozeDropSeconds = 7f;
+        [Tooltip("번쩍 깨는 간격(초, 최소~최대)")]
+        [SerializeField] private Vector2 _dozeJerkEvery = new Vector2(9f, 18f);
+        [Tooltip("기침할 때 고개를 숙이는 각도(도)")]
+        [SerializeField] private float _coughAngle = 9f;
+
         private string _current;
         private float _lookStart, _lastSeen;
+        private readonly HashSet<string> _dozers = new HashSet<string>();
+
+        public bool IsDozing(string id) => _dozers.Contains(id);
+
+        /// <summary>졸기 켜고 끄기. 조는 동안은 나를 바라보거나 끄덕이지 않음.</summary>
+        public void SetDozing(string id, bool on)
+        {
+            if (on) _dozers.Add(id); else _dozers.Remove(id);
+            if (_avatars.TryGetValue(id, out var a)) StartDoze(a, on);
+        }
+
+        /// <summary>기침하는 동안 고개를 짧게 숙였다 듦.</summary>
+        public void Cough(string id, float seconds)
+        {
+            if (_avatars.TryGetValue(id, out var a)) { a.coughStart = Time.time; a.coughLength = Mathf.Max(0.3f, seconds); }
+        }
+
+        private void StartDoze(Avatar a, bool on)
+        {
+            a.dozing = on;
+            a.dozeStart = Time.time - Random.Range(0f, _dozeDropSeconds); // 사람마다 다른 시점에서 시작
+            a.nextJerk = Time.time + Random.Range(_dozeJerkEvery.x, _dozeJerkEvery.y);
+            a.dozeSide = Random.Range(-8f, 8f);
+        }
 
         private class Avatar
         {
@@ -53,6 +87,9 @@ namespace PresentationSimulator.Interview
             public bool looker;
             public float yaw, pitch;   // 현재(부드럽게 따라가는) 각도
             public float nodStart = -1f;
+            public bool dozing;
+            public float dozeStart, nextJerk, dozeSide;
+            public float coughStart = -1f, coughLength;
         }
         private readonly Dictionary<string, Avatar> _avatars = new Dictionary<string, Avatar>();
 
@@ -98,12 +135,13 @@ namespace PresentationSimulator.Interview
                     neckRest = neck != null ? neck.rotation : Quaternion.identity,
                     looker = _lookerPrefixes.Any(p => t.TargetId.StartsWith(p)),
                 };
+                if (_dozers.Contains(t.TargetId)) StartDoze(_avatars[t.TargetId], true);
             }
         }
 
         private void StartNod(string id)
         {
-            if (_avatars.TryGetValue(id, out var a) && a.nodStart < 0f) a.nodStart = Time.time;
+            if (_avatars.TryGetValue(id, out var a) && a.nodStart < 0f && !a.dozing) a.nodStart = Time.time;
         }
 
         private void LateUpdate()
@@ -120,7 +158,22 @@ namespace PresentationSimulator.Interview
 
                 // 1) 바라볼 각도 (몸 기준: yaw 오른쪽 +, pitch 아래 +)
                 float targetYaw = 0f, targetPitch = 0f;
-                if (_lookAtPlayer && a.looker && player != null)
+                float follow = k;
+                if (a.dozing)
+                {
+                    // 고개가 천천히 떨어지다가, 가끔 번쩍 들고 다시 떨어짐
+                    float now = Time.time;
+                    if (now >= a.nextJerk)
+                    {
+                        a.dozeStart = now;
+                        a.nextJerk = now + Random.Range(_dozeJerkEvery.x, _dozeJerkEvery.y);
+                    }
+                    float s = Mathf.Clamp01((now - a.dozeStart - 1.2f) / _dozeDropSeconds); // 깬 뒤 잠깐 버팀
+                    targetPitch = _dozeAngle * s * s * (3f - 2f * s) + 1.2f * Mathf.Sin(now * 1.3f);
+                    targetYaw = a.dozeSide * s;
+                    if (targetPitch < a.pitch - 3f) follow = 1f - Mathf.Exp(-14f * dt); // 깰 때는 빠르게
+                }
+                else if (_lookAtPlayer && a.looker && player != null)
                 {
                     Vector3 local = a.body.InverseTransformDirection(player.position - a.head.position);
                     float yaw = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
@@ -131,8 +184,8 @@ namespace PresentationSimulator.Interview
                         targetPitch = Mathf.Clamp(pitch, -_maxPitch, _maxPitch);
                     }
                 }
-                a.yaw = Mathf.Lerp(a.yaw, targetYaw, k);
-                a.pitch = Mathf.Lerp(a.pitch, targetPitch, k);
+                a.yaw = Mathf.Lerp(a.yaw, targetYaw, follow);
+                a.pitch = Mathf.Lerp(a.pitch, targetPitch, follow);
 
                 // 2) 끄덕임 (숙이는 각도를 pitch 에 더함)
                 float nod = 0f;
@@ -143,7 +196,15 @@ namespace PresentationSimulator.Interview
                     else nod = _nodAngle * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 2f)); // 두 번 숙였다 올라옴
                 }
 
-                bool idle = Mathf.Abs(a.yaw) < 0.01f && Mathf.Abs(a.pitch) < 0.01f && nod == 0f && !a.looker;
+                // 기침: 터질 때마다 앞으로 살짝 숙임
+                if (a.coughStart >= 0f)
+                {
+                    float t = (Time.time - a.coughStart) / a.coughLength;
+                    if (t >= 1f) a.coughStart = -1f;
+                    else nod += _coughAngle * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 2.5f)) * (1f - t * 0.5f);
+                }
+
+                bool idle = Mathf.Abs(a.yaw) < 0.01f && Mathf.Abs(a.pitch) < 0.01f && nod == 0f && !a.looker && !a.dozing;
                 if (idle) continue; // 대상 아님 + 끄덕임 없음 → 자세 건드리지 않음
 
                 // 3) 적용: 목은 일부만, 머리는 전체 (머리는 목의 자식이라 월드 회전으로 직접 지정)

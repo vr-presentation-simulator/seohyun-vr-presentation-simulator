@@ -322,8 +322,15 @@ namespace PresentationSimulator.LiveInterview
             {
                 var parsed = JsonUtility.FromJson<TranscriptManager.RawTranscript>(raw);
                 if (parsed?.words != null)
-                    foreach (var w in parsed.words.Where(w => w != null && w.type == "word" && !string.IsNullOrWhiteSpace(w.text)))
-                        turn.words.Add(new TranscriptManager.WordTimestamp { text = w.text, start = w.start + turn.answerStart, end = w.end + turn.answerStart });
+                {
+                    var words = parsed.words.Where(w => w != null && w.type == "word" && !string.IsNullOrWhiteSpace(w.text))
+                        .Select(w => new TranscriptManager.WordTimestamp { text = w.text, start = w.start, end = w.end, logprob = w.logprob }).ToList();
+                    // 이 답변 녹음으로 단어별 크기·음높이 (녹음 기준 시간일 때 재고, 그다음 면접 시작 기준으로 옮김)
+                    byte[] wav = _voice.LastAudioWav;
+                    try { await Task.Run(() => PresentationSimulator.Evaluation.VoiceAnalyzer.Annotate(wav, words)); }
+                    catch (Exception e) { Debug.LogWarning("[LiveInterview] 음성 분석 실패: " + e.Message); }
+                    foreach (var w in words) { w.start += turn.answerStart; w.end += turn.answerStart; turn.words.Add(w); }
+                }
             }
             Debug.Log($"[LiveInterview] A{_turns.Count}: {turn.transcript}");
         }
@@ -359,7 +366,8 @@ namespace PresentationSimulator.LiveInterview
 
             var words = _turns.SelectMany(t => t.words).OrderBy(w => w.start).ToList();
             var timeline = TranscriptManager.BuildTimeline(words, total);
-            var metrics = TranscriptManager.BuildMetrics(words, total);
+            var spans = _turns.Select(t => new TranscriptManager.SpeechPause { start = t.answerStart, end = t.answerEnd, duration = t.answerEnd - t.answerStart }).ToArray();
+            var metrics = TranscriptManager.BuildMetrics(words, total, DistractionLog.Since(_interviewStart, _interviewStart), spans); // 기침 근처 멈춤·답변 사이 시간은 빼고 셈
             string timelineJson = JsonUtility.ToJson(timeline, true), metricsJson = JsonUtility.ToJson(metrics, true);
             string qa = BuildQaText();
             File.WriteAllText(Path.Combine(_folder, "interview_qa.txt"), qa, new UTF8Encoding(false));
@@ -371,15 +379,21 @@ namespace PresentationSimulator.LiveInterview
                 bool withGesture = !string.IsNullOrWhiteSpace(behavior), withGaze = !string.IsNullOrWhiteSpace(gaze);
                 string context = "이번 데이터는 GPT 면접관과 진행한 실시간 면접 전체입니다. [질문]에 질문 목록과 각 질문을 한 시각·답변 구간이 있고, "
                     + "발언 타임라인·행동 스크립트·시선 기록은 모두 면접 시작 기준 시간입니다. 아래 기준의 '발표'는 '면접 답변'으로 읽으세요. "
-                    + "질문마다 답변이 질문 의도에 맞는지, 근거가 구체적인지 평가하고, strengths·improvements·gestureFeedback 항목 앞에 'Q2'처럼 질문 번호를 붙이세요. "
+                    + "질문마다 답변이 질문 의도에 맞는지, 근거가 구체적인지 평가하고, strengths·improvements 항목 앞에 'Q2'처럼 질문 번호를 붙이고, 항목별 feedback에도 해당 질문 번호를 쓰세요. "
                     + "답변을 시작할 때 생각하는 공백은 감점하지 마세요.";
-                string ins = EvaluationManager.BuildInstructions(withGesture, withGaze, context);
-                string input = EvaluationManager.BuildInput(timelineJson, metricsJson, behavior, gaze, qa);
+                // 자세는 답변하는 동안만 봄 (손 기록은 면접 시작 기준 시간)
+                var answerSpans = _turns.Select(t => new Vector2(t.answerStart, t.answerEnd)).ToList();
+                string handsPath = Path.Combine(_folder, "hands.csv");
+                string posture = await Task.Run(() => PresentationSimulator.Evaluation.PostureAnalyzer.Analyze(handsPath, false, answerSpans));
+                if (posture != null) File.WriteAllText(Path.Combine(_folder, "posture.txt"), posture, new UTF8Encoding(false));
+                var sources = new EvalSources { gesture = withGesture, gaze = withGaze, posture = posture != null, audio = EvaluationRubric.HasAudio(metricsJson) };
+                string ins = EvaluationRubric.BuildInstructions(sources, context);
+                string input = EvaluationManager.BuildInput(timelineJson, metricsJson, behavior, gaze, qa, null, posture);
                 string reply = await EvaluatorLlm.CompleteAsync(ins, input);
                 string json = EvaluationManager.ExtractFirstJson(reply);
                 var r = string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<DetailResult>(json);
-                if (!EvaluationManager.IsValid(r, withGesture)) throw new Exception("평가 결과 형식이 올바르지 않습니다.");
-                if (!withGesture) r.gestureScore = 0;
+                EvaluationRubric.Normalize(r, sources);
+                if (!EvaluationManager.IsValid(r)) throw new Exception("평가 결과 형식이 올바르지 않습니다.");
                 string detail = JsonUtility.ToJson(r, true);
                 File.WriteAllText(Path.Combine(_folder, "evaluation.json"), detail, new UTF8Encoding(false));
                 int score = Mathf.RoundToInt(r.TotalScore);

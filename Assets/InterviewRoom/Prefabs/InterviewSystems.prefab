@@ -4397,6 +4397,7 @@ GameObject:
   - component: {fileID: 5743979718400650051}
   - component: {fileID: 8311329165013626489}
   - component: {fileID: 2094183973852637587}
+  - component: {fileID: 992036951070962533}
   m_Layer: 0
   m_Name: Gaze
   m_TagString: Untagged
@@ -4479,6 +4480,37 @@ MonoBehaviour:
   _giveUpYaw: 80
   _neckShare: 0.4
   _followSpeed: 4
+  _dozeAngle: 32
+  _dozeDropSeconds: 7
+  _dozeJerkEvery: {x: 9, y: 18}
+  _coughAngle: 9
+--- !u!114 &992036951070962533
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283917476089767294}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73d66c9b14b82bd41948d8f743c94488, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PresentationSimulator.Interview.DistractionDirector
+  _reactor: {fileID: 2094183973852637587}
+  _cough: 1
+  _coughClips:
+  - {fileID: 8300000, guid: 8f44b7448f6d0484591ee17b473dbaef, type: 3}
+  _coughChancePer30s: 0.5
+  _minGap: 12
+  _quietAfterStart: 4
+  _volume: 0.9
+  _coughPrefixes:
+  - "\uBA74\uC811\uAD00"
+  - "\uCCAD\uC911"
+  _doze: 1
+  _dozerCount: 1
+  _dozePrefixes:
+  - "\uCCAD\uC911"
 --- !u!1 &8519634612759997163
 GameObject:
   m_ObjectHideFlags: 0

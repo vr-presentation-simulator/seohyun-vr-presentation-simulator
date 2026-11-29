@@ -11,7 +11,7 @@ using DetailResult = global::EvaluationResult;
 namespace PresentationSimulator.Interview
 {
     /// <summary>
-    /// 평가가 끝나면 눈앞에 결과 창을 띄움. 항목별 점수와 모든 피드백을 페이지로 나눠 보여 줌
+    /// 평가가 끝나면 눈앞에 결과 창을 띄움. 요약 → 시각·음성·내용 요소별 항목 점수 → (실시간 면접) 질문별 쪽 순서로 보여 줌
     /// (창 옆의 손으로 누르는 [이전]/[다음] 버튼). 창은 어디든 주먹으로 쥐어 옮길 수 있음.
     /// 실시간 면접은 질문마다 한 페이지: 질문 → 내 답변 → 그 질문에 대한 피드백(타임라인 순서).
     /// 다시 하기 / 닫기 / 나가기 버튼. 이 컴포넌트는 항상 켜져 있는 오브젝트에 두고, 실제 창(_window)만 켜고 끔.
@@ -80,7 +80,7 @@ namespace PresentationSimulator.Interview
             {
                 try { d = JsonUtility.FromJson<DetailResult>(r.rawJson); } catch { }
             }
-            Show($"평가 결과 · {(r.score >= 0 ? r.score + "점" : "")}", d != null ? Format(d, null, true) : r.feedback);
+            Show($"평가 결과 · {(r.score >= 0 ? r.score + "점" : "")}", d?.items != null ? Format(d, null, true) : r.feedback);
         }
 
         private void OnFailed(string error) => Show("평가 실패", error);
@@ -93,7 +93,7 @@ namespace PresentationSimulator.Interview
         {
             DetailResult d = null;
             try { d = JsonUtility.FromJson<DetailResult>(rawJson); } catch { }
-            Show($"{title} · {score}점", d != null ? Format(d, qa, true) : rawJson);
+            Show($"{title} · {score}점", d?.items != null ? Format(d, qa, true) : rawJson);
         }
 
         /// <summary>제목과 본문만 띄움.</summary>
@@ -104,7 +104,7 @@ namespace PresentationSimulator.Interview
         {
             DetailResult d = null;
             try { d = JsonUtility.FromJson<DetailResult>(rawJson); } catch { }
-            string body = d != null ? Format(d, qa, false) : rawJson;
+            string body = d?.items != null ? Format(d, qa, false) : rawJson;
             return $"{title} · {score}점\n\n" + body.Replace("<page>", "\n────────────────────\n") + "\n";
         }
 
@@ -164,7 +164,6 @@ namespace PresentationSimulator.Interview
         {
             ("잘한 점", r => r.strengths),
             ("개선할 점", r => r.improvements),
-            ("제스처 · 시선", r => r.gestureFeedback),
             ("반복 표현", r => r.repeatedExpressions),
         };
 
@@ -179,29 +178,53 @@ namespace PresentationSimulator.Interview
             return (qs, item.Substring(m.Length).Trim());
         }
 
+        private static string Stars(int score) => new string('●', score) + new string('○', 5 - score);
+
         private static string Format(DetailResult r, IReadOnlyList<QaEntry> qa, bool rich)
         {
             string B(string s) => rich ? $"<b>{s}</b>" : s;
             string Head(string s) => rich ? $"<b><color=#8EC5FF>{s}</color></b>" : $"[{s}]";
             string Dim(string s) => rich ? $"<color=#B8C2CC>{s}</color>" : s;
 
+            // 1쪽: 요소별 점수 + 요약 + 질문 번호 없는 잘한 점·개선할 점
             var sb = new StringBuilder();
-            sb.Append(B($"논리 {r.logicScore}  ·  명확 {r.clarityScore}  ·  구성 {r.structureScore}  ·  구체 {r.specificityScore}  ·  유창 {r.fluencyScore}"
-                + (r.HasGestureScore ? $"  ·  제스처 {r.gestureScore}" : "")));
-            sb.Append("\n\n").Append(r.summary).Append('\n');
+            sb.Append(B(r.ScoreLine)).Append('\n');
+            sb.Append(Dim("시각 요소는 호감도, 음성 요소는 신뢰도와 메시지 전달에 더 큰 영향 (이유나·허경호, 2008)")).Append("\n\n");
+            sb.Append(r.summary).Append('\n');
 
             bool byQuestion = qa != null && qa.Count > 0;
-            // 질문별로 볼 때는 질문 번호가 없는 항목만 첫 페이지(전체)에 둠
             foreach (var (title, get) in Sections)
             {
                 var items = (get(r) ?? System.Array.Empty<string>()).Where(i => !string.IsNullOrWhiteSpace(i))
                     .Where(i => !byQuestion || SplitQ(i).qs.Length == 0).ToList();
                 if (items.Count == 0) continue;
-                sb.Append(byQuestion ? "\n" : "<page>").Append(Head(title)).Append('\n'); // 질문 구분이 없으면 항목마다 한 장
+                sb.Append('\n').Append(Head(title)).Append('\n');
                 foreach (var i in items) sb.Append("· ").Append(i.Trim()).Append('\n');
+            }
+
+            // 요소마다 한 쪽: 항목별 5점 점수, 근거(측정값), 피드백
+            foreach (var g in EvaluationRubric.Groups)
+            {
+                var items = (r.items ?? System.Array.Empty<EvaluationItem>()).Where(i => i.group == g).ToList();
+                if (items.Count == 0) continue;
+                int gs = r.GroupScore(g);
+                string head = Head($"{EvaluationRubric.GroupLabel(g)} · {(gs >= 0 ? gs + "점" : "측정 안 됨")}");
+                var unmeasured = items.Where(i => i.score < 1).Select(i => i.name).ToList();
+                var scored = items.Where(i => i.score >= 1).ToList();
+                sb.Append("<page>").Append(head).Append('\n');
+                if (unmeasured.Count > 0) sb.Append(Dim("측정 안 됨: " + string.Join(", ", unmeasured))).Append('\n');
+                for (int k = 0; k < scored.Count; k++)
+                {
+                    var i = scored[k];
+                    if (k > 0 && k % 3 == 0) sb.Append("<page>").Append(head).Append(Dim(" (이어서)")).Append('\n'); // 한 쪽에 3개씩
+                    sb.Append('\n').Append(B($"{i.name}  {Stars(i.score)} {i.score}/5")).Append('\n');
+                    if (!string.IsNullOrWhiteSpace(i.evidence)) sb.Append(Dim("근거: " + i.evidence.Trim())).Append('\n');
+                    if (!string.IsNullOrWhiteSpace(i.feedback)) sb.Append(i.feedback.Trim()).Append('\n');
+                }
             }
             if (!byQuestion) return sb.ToString().TrimEnd();
 
+            // 질문마다 한 쪽: 질문 → 내 답변 → 그 질문에 대한 피드백
             for (int q = 1; q <= qa.Count; q++)
             {
                 var e = qa[q - 1];
@@ -217,6 +240,14 @@ namespace PresentationSimulator.Interview
                     if (items.Count == 0) continue;
                     sb.Append('\n').Append(B(title)).Append('\n');
                     foreach (var i in items) sb.Append("· ").Append(i).Append('\n');
+                }
+                // 항목별 피드백 중 이 질문을 언급한 것
+                var tagged = (r.items ?? System.Array.Empty<EvaluationItem>())
+                    .Where(i => i.score >= 1 && !string.IsNullOrWhiteSpace(i.feedback) && Regex.IsMatch(i.feedback, $@"Q{q}(?!\d)")).ToList();
+                if (tagged.Count > 0)
+                {
+                    sb.Append('\n').Append(B("항목별")).Append('\n');
+                    foreach (var i in tagged) sb.Append("· ").Append(i.name).Append(": ").Append(i.feedback.Trim()).Append('\n');
                 }
             }
             return sb.ToString().TrimEnd();

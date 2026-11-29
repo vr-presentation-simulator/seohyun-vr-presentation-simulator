@@ -61,16 +61,26 @@ namespace PresentationSimulator.Interview
                 string pdf = deck != null && File.Exists(deck.PdfPath) && new FileInfo(deck.PdfPath).Length < 20 * 1024 * 1024 ? deck.PdfPath : null;
                 bool withGesture = !string.IsNullOrWhiteSpace(behavior);
                 bool withGaze = !string.IsNullOrWhiteSpace(gaze);
+                bool movement = PlayerRig.Instance != null && PlayerRig.Instance.LocomotionAllowed;
+                string posture = string.IsNullOrEmpty(sp?.sessionFolder) ? null
+                    : await System.Threading.Tasks.Task.Run(() => PresentationSimulator.Evaluation.PostureAnalyzer.Analyze(Path.Combine(sp.sessionFolder, "hands.csv"), movement));
+                if (posture != null) SaveIfPossible(sp?.sessionFolder, "posture.txt", posture);
+                var sources = new EvalSources
+                {
+                    gesture = withGesture, gaze = withGaze, posture = posture != null, slides = withSlides,
+                    audio = EvaluationRubric.HasAudio(metrics), movement = movement,
+                };
 
                 Debug.Log($"[InterviewEval] 평가 시작 (말{(withGesture ? " + 손 동작" : "")}{(withGaze ? " + 시선" : "")})");
-                string input = EvaluationManager.BuildInput(timeline, metrics, behavior, gaze, request.session?.questionText, slides);
+                string input = EvaluationManager.BuildInput(timeline, metrics, behavior, gaze, request.session?.questionText, slides, posture);
                 string reply = null;
                 if (pdf != null && Llm is ILlmAttachmentClient withFiles)
                 {
                     // PDF 첨부를 먼저 시도하고, 안 되면 PDF 없이 다시 보냄
                     try
                     {
-                        reply = await withFiles.CompleteAsync(EvaluationManager.BuildInstructions(withGesture, withGaze, context, withSlides, true),
+                        var withPdf = sources; withPdf.pdf = true;
+                        reply = await withFiles.CompleteAsync(EvaluationRubric.BuildInstructions(withPdf, context),
                             input, new[] { pdf });
                         Debug.Log("[InterviewEval] 발표 자료 PDF 첨부해서 평가함");
                     }
@@ -80,18 +90,17 @@ namespace PresentationSimulator.Interview
                     }
                 }
                 if (reply == null)
-                    reply = await Llm.CompleteAsync(EvaluationManager.BuildInstructions(withGesture, withGaze, context, withSlides, false), input);
+                    reply = await Llm.CompleteAsync(EvaluationRubric.BuildInstructions(sources, context), input);
 
                 string json = EvaluationManager.ExtractFirstJson(reply);
                 DetailResult r = string.IsNullOrWhiteSpace(json) ? null : JsonUtility.FromJson<DetailResult>(json);
-                if (!EvaluationManager.IsValid(r, withGesture))
+                EvaluationRubric.Normalize(r, sources);
+                if (!EvaluationManager.IsValid(r))
                 {
                     SaveIfPossible(sp?.sessionFolder, "evaluation_raw.txt", reply);
                     onError("평가 결과 형식이 올바르지 않습니다.");
                     return;
                 }
-                if (!withGesture) r.gestureScore = 0;
-                r.gestureFeedback ??= Array.Empty<string>();
 
                 string detailJson = JsonUtility.ToJson(r, true);
                 SaveIfPossible(sp?.sessionFolder, "evaluation.json", detailJson);
@@ -114,12 +123,11 @@ namespace PresentationSimulator.Interview
         private string Format(DetailResult r)
         {
             var sb = new StringBuilder();
-            sb.Append($"논리 {r.logicScore} · 명확 {r.clarityScore} · 구성 {r.structureScore} · 구체 {r.specificityScore} · 유창 {r.fluencyScore}");
-            if (r.HasGestureScore) sb.Append($" · 제스처 {r.gestureScore}");
+            sb.Append(r.ScoreLine);
             sb.Append("\n\n").Append(r.summary).Append('\n');
             Section(sb, "잘한 점", r.strengths);
             Section(sb, "개선할 점", r.improvements);
-            Section(sb, "제스처·시선", r.gestureFeedback);
+            Section(sb, "항목별", r.items.Where(i => i.score >= 1).Select(i => $"{i.name} {i.score}/5 — {i.feedback}").ToArray());
             return sb.ToString().TrimEnd();
         }
 

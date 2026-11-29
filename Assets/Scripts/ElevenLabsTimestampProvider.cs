@@ -30,7 +30,10 @@ public sealed class ElevenLabsTimestampProvider : AIProviderBase, ISpeechToTextT
     /// <summary>마지막 인식의 원본 응답 JSON (text, words[{text,start,end,type}], audio_duration_secs 등).</summary>
     public string LastTranscriptJson { get; private set; }
 
-    public void ClearTranscriptJson() => LastTranscriptJson = null;
+    /// <summary>마지막으로 인식한 녹음(WAV). 단어 시간과 같은 기준이라 목소리 크기·억양 분석에 씀.</summary>
+    public byte[] LastAudioWav { get; private set; }
+
+    public void ClearTranscriptJson() { LastTranscriptJson = null; LastAudioWav = null; }
 
     protected override InferenceType DefaultSupportedTypes => InferenceType.Cloud;
 
@@ -76,6 +79,7 @@ public sealed class ElevenLabsTimestampProvider : AIProviderBase, ISpeechToTextT
                 throw new Exception($"ElevenLabs STT 실패 ({(int)resp.StatusCode}): {json}");
 
             LastTranscriptJson = json;
+            LastAudioWav = audioBytes;
             Debug.Log($"[STT] 음성 인식 완료 ({audioBytes.Length / 32000f:0.0}초 분량)");
             return JsonUtility.FromJson<TranscriptResponse>(json)?.text ?? string.Empty;
         }
