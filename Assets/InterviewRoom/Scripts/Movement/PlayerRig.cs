@@ -20,6 +20,8 @@ namespace InterviewSim
         [Tooltip("Meta Interaction SDK의 1인칭 로코모터. 있으면 리그를 직접 옮기지 않고 이동 이벤트로 순간이동한다.")]
         [SerializeField] Oculus.Interaction.Locomotion.FirstPersonLocomotor locomotor;
         [SerializeField] bool floorTrackingOrigin = true;
+        [Tooltip("스틱 이동·회전·텔레포트(손 포함)를 쓸지. 끄면 자리 이동은 진행 코드(StandAt/SitAt)로만 되고, 실제 몸 움직임만 반영된다")]
+        [SerializeField] bool locomotionAllowed = false;
 
         [Header("PC 데스크톱 모드")]
         [SerializeField] DesktopPlayer desktop;
@@ -37,6 +39,16 @@ namespace InterviewSim
             XRActive = forceXR || XRSettings.isDeviceActive;
             if (xrRig) xrRig.SetActive(XRActive);
             if (desktop) desktop.gameObject.SetActive(!XRActive);
+
+            if (!locomotionAllowed)
+            {
+                // Meta 상호작용 리그의 이동 인터랙터(스틱 이동·스냅 회전·텔레포트, 손 마이크로제스처 이동)를 모두 끔
+                if (xrRig != null)
+                    foreach (var t in xrRig.GetComponentsInChildren<Transform>(true))
+                        if (t.name.Contains("LocomotionControllerInteractorGroup") || t.name.Contains("LocomotionHandInteractorGroup"))
+                            t.gameObject.SetActive(false);
+                SetLocomotion(false);
+            }
         }
 
         /// <summary>서 있는 자리로 옮긴다 (이동 가능).</summary>
@@ -45,6 +57,18 @@ namespace InterviewSim
             Seated = false;
             if (XRActive) MoveXR(spot.FloorPosition, spot.Forward, false);
             else { desktop.Place(spot.FloorPosition, spot.Forward, spot.SeatedEyeHeight); }
+            SetLocomotion(true);
+        }
+
+        /// <summary>
+        /// 지정한 바닥 위치에 서게 한다 (이동 가능). 눈을 바닥 + eyeHeight 에 정확히 놓는 방식이라
+        /// 주변 가구 콜라이더에 밀리지 않는다 (서 있는 눈높이 기본 158cm, EyeHeightCalibrator 와 같은 값).
+        /// </summary>
+        public void StandAt(Vector3 floorPosition, Vector3 forward, float eyeHeight = 1.58f)
+        {
+            Seated = false;
+            if (XRActive) MoveXR(floorPosition + Vector3.up * eyeHeight, forward, true);
+            else if (desktop) desktop.Place(floorPosition, forward, eyeHeight);
             SetLocomotion(true);
         }
 
@@ -86,8 +110,13 @@ namespace InterviewSim
             SetLocomotion(true);
         }
 
+        /// <summary>스틱 이동·텔레포트가 켜져 있는지 (손 텔레포트 등 다른 이동 기능도 이 값을 따름).</summary>
+        public bool LocomotionEnabled { get; private set; } = true;
+
         public void SetLocomotion(bool on)
         {
+            on = on && locomotionAllowed; // 이동을 허용하지 않으면 어떤 코드가 켜려 해도 꺼진 채로
+            LocomotionEnabled = on;
             if (desktop) desktop.SetLocomotion(on);
             if (locomotor != null) { if (on) locomotor.EnableMovement(); else locomotor.DisableMovement(); }
             if (xrLocomotion != null) foreach (var g in xrLocomotion) if (g) g.SetActive(on);

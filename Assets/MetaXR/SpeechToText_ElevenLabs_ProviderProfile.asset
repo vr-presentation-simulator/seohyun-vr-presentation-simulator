@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SpeechToText_ElevenLabs_ProviderProfile
   m_EditorClassIdentifier: Meta.XR.BuildingBlocks.AIBlocks::Meta.XR.BuildingBlocks.AIBlocks.ElevenLabsProvider
   supportedInferenceTypes: 1
-  apiKey: sk_68d1c6abe15d5de7678da131d545ded472a0a276e8beed83
+  apiKey: 
   overrideApiKey: 1
   endpoint: https://api.elevenlabs.io
   model: scribe_v1

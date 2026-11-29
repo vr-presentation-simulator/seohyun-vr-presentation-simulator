@@ -51,6 +51,8 @@ namespace InterviewSim
         [Header("진행")]
         [Tooltip("의자에 앉은 뒤 면접관이 부를 때까지의 시간(초)")]
         [SerializeField] float callDelaySeconds = 4f;
+        [Tooltip("켜면 시작 자리(안내 데스크)에서 면접 유형을 고르자마자 면접실 씬으로 바로 입장 (대기실·의자·문 단계 생략)")]
+        [SerializeField] bool directEntry = true;
         [SerializeField] ScreenFader fader;
 
         public Phase CurrentPhase { get; private set; } = Phase.CheckIn;
@@ -71,6 +73,14 @@ namespace InterviewSim
             SetText(checkInText, "채용센터에 오신 것을 환영합니다\n<size=70%>면접 접수를 도와드릴까요?</size>");
             SetText(selectionStatusText, "채용센터 안내 데스크에서 먼저 접수해 주세요");
             CurrentPhase = Phase.CheckIn;
+
+            if (directEntry)
+            {
+                // 시작 자리에서 바로 고르는 모드: 접수 화면 대신 선택 화면을 쓰고, 고르면 곧바로 면접실로
+                if (checkInText) checkInText.canvas.rootCanvas.gameObject.SetActive(false);
+                SetText(selectionStatusText, "면접 또는 발표를 고르세요\n<size=70%>고르면 바로 입장합니다</size>");
+                CurrentPhase = Phase.Explore;
+            }
         }
 
         void Update()
@@ -92,6 +102,7 @@ namespace InterviewSim
         public void SelectOneOnOne() => Select(InterviewType.OneOnOne);
         public void SelectTwoOnOne() => Select(InterviewType.TwoOnOne);
         public void SelectGroup() => Select(InterviewType.Group);
+        public void SelectPresentation() => Select(InterviewType.Presentation);
 
         public void Select(InterviewType type)
         {
@@ -100,6 +111,14 @@ namespace InterviewSim
             if (room == null) return;
             SelectedRoom = room;
             InterviewSelection.Set(type);
+            if (directEntry)
+            {
+                CurrentPhase = Phase.Entering;
+                SetText(selectionStatusText, $"{room.displayName}으로 입장합니다");
+                if (fader != null) fader.FadeOutAndLoad(room.sceneName);
+                else UnityEngine.SceneManagement.SceneManager.LoadScene(room.sceneName);
+                return;
+            }
             foreach (var r in rooms)
             {
                 bool on = r == room;

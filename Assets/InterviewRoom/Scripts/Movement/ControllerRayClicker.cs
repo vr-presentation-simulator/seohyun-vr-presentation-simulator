@@ -39,13 +39,31 @@ namespace InterviewSim
             {
                 hovered = hit.collider.GetComponentInParent<ClickTarget>();
                 if (hovered != null && !hovered.interactable) hovered = null;
+                // Meta Interaction SDK 레이·포크가 붙은 캔버스의 UI 버튼은 그쪽이 처리 (트리거 한 번에 두 번 눌리지 않게)
+                if (hovered != null && hovered.button != null && HandledByInteractionSdk(hovered.button)) hovered = null;
                 len = hit.distance;
             }
             line.SetPosition(0, origin); line.SetPosition(1, origin + dir * len);
             var c = hovered != null ? hoverColor : idleColor; line.startColor = c; line.endColor = c;
-            line.enabled = hovered != null || len < maxDistance;
+            line.enabled = hovered != null; // 누를 수 있는 대상(의자, 문 등)을 가리킬 때만 표시
 
             if (hovered != null && trigger.action != null && trigger.action.WasPressedThisFrame()) hovered.Click();
+        }
+
+        static readonly System.Collections.Generic.Dictionary<Canvas, bool> isdkCanvas =
+            new System.Collections.Generic.Dictionary<Canvas, bool>();
+
+        static bool HandledByInteractionSdk(UnityEngine.UI.Button button)
+        {
+            var canvas = button.GetComponentInParent<Canvas>();
+            if (canvas == null) return false;
+            canvas = canvas.rootCanvas;
+            if (!isdkCanvas.TryGetValue(canvas, out bool handled))
+            {
+                handled = canvas.GetComponentInChildren<Oculus.Interaction.PointableCanvas>(true) != null;
+                isdkCanvas[canvas] = handled;
+            }
+            return handled;
         }
     }
 }

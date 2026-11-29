@@ -4,7 +4,8 @@ namespace InterviewSim
     {
         OneOnOne,   // 면접관 1 : 지원자 1
         TwoOnOne,   // 면접관 2 : 지원자 1
-        Group       // 다대다
+        Group,      // 다대다
+        Presentation // 발표 (청중 앞)
     }
 
     /// <summary>

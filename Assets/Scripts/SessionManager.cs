@@ -2,11 +2,17 @@ using System;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using PresentationSimulator.Gesture;
+using PresentationSimulator.HandRecording;
 
 public class SessionManager : MonoBehaviour
 {
     [SerializeField]
     private TranscriptManager transcriptManager;
+
+    [Header("손 동작 (비워두면 말만 기록·평가)")]
+    [SerializeField] private HandMotionRecorder handRecorder;
+    [SerializeField] private GestureAnalyzer gestureAnalyzer;
 
     public string SessionId { get; private set; }
     public string SessionFolder { get; private set; }
@@ -63,6 +69,13 @@ public class SessionManager : MonoBehaviour
         Debug.Log("[Session Path] " + SessionFolder);
 
         transcriptManager.StartRecording();
+
+        // 말과 손의 0초를 맞추려고 STT 시작과 같은 프레임에 손 녹화 시작
+        if (handRecorder != null)
+        {
+            handRecorder.StartRecording(SessionFolder);
+            if (gestureAnalyzer != null) gestureAnalyzer.BeginSession(SessionFolder, SessionId);
+        }
     }
 
     public void EndSession()
@@ -78,6 +91,12 @@ public class SessionManager : MonoBehaviour
         SaveSessionInfo();
 
         transcriptManager.StopRecording();
+
+        if (handRecorder != null)
+        {
+            handRecorder.StopRecording();
+            if (gestureAnalyzer != null) gestureAnalyzer.EndSession();
+        }
 
         Debug.Log("[Session] 발표 종료");
         Debug.Log("[Session] 발표 시간: " + sessionInfo.durationSeconds + "초");

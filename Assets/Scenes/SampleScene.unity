@@ -626,7 +626,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EvaluationManager
   sessionManager: {fileID: 1504852055}
   transcriptManager: {fileID: 1799490677}
-  llmAgent: {fileID: 1892002990}
+  llmClient: {fileID: 1892002993}
+  gestureAnalyzer: {fileID: 0}
+  gestureWaitSec: 120
 --- !u!4 &819537922
 Transform:
   m_ObjectHideFlags: 0
@@ -1109,6 +1111,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SessionManager
   transcriptManager: {fileID: 1799490677}
+  handRecorder: {fileID: 0}
+  gestureAnalyzer: {fileID: 0}
 --- !u!1 &1799490675
 GameObject:
   m_ObjectHideFlags: 0
@@ -1155,7 +1159,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TranscriptManager
   sttAgent: {fileID: 2106425437}
   sessionManager: {fileID: 1504852055}
-  elevenLabsProvider: {fileID: 11400000, guid: 7c2f26b612d1d804a88f99309464092a, type: 2}
+  elevenLabsProvider: {fileID: 11400000, guid: 4db660704022f5b4bb655fad2ef1fbf2, type: 2}
 --- !u!1 &1892002987
 GameObject:
   m_ObjectHideFlags: 0
@@ -1169,6 +1173,7 @@ GameObject:
   - component: {fileID: 1892002990}
   - component: {fileID: 1892002989}
   - component: {fileID: 1892002988}
+  - component: {fileID: 1892002993}
   m_Layer: 0
   m_Name: '[BuildingBlock] Large Language Models'
   m_TagString: Untagged
@@ -2678,6 +2683,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1892002993
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1892002987}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2926d44b6371c642bf292eedafdcaaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PresentationSimulator.Llm.LlmAgentClient
+  _agent: {fileID: 1892002990}
 --- !u!1 &2092109974
 GameObject:
   m_ObjectHideFlags: 0
@@ -2845,12 +2863,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0ebafe374ff6848bb9b28beabd283b5e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  providerAsset: {fileID: 11400000, guid: 7c2f26b612d1d804a88f99309464092a, type: 2}
+  providerAsset: {fileID: 11400000, guid: 4db660704022f5b4bb655fad2ef1fbf2, type: 2}
   deviceName: 
   sampleRate: 16000
   channels: 1
   rmsWindowSeconds: 0.02
-  vadStartThresholdDb: 14
+  vadStartThresholdDb: -200
   vadStopThresholdDb: 8
   maxSilenceSeconds: 0.8
   minSpeechSeconds: 0.25

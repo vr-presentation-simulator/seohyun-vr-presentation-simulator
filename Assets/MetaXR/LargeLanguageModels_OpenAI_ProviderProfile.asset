@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: LargeLanguageModels_OpenAI_ProviderProfile
   m_EditorClassIdentifier: Meta.XR.BuildingBlocks.AIBlocks::Meta.XR.BuildingBlocks.AIBlocks.OpenAIProvider
   supportedInferenceTypes: 1
-  apiKey: 7RGxWgKjG08bUC1VvVJeVVsXR7DS18ERGYSKxoRSTSzhNSpo24ZVJQQJ99CKACNns7RXJ3w3AAAAACOGX71r
+  apiKey: 
   overrideApiKey: 1
   apiRoot: https://wooseohyun.services.ai.azure.com/api/projects/asd-proj/openai/v1/responses
   model: gpt-5-mini

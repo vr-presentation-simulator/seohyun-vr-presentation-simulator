@@ -10,7 +10,7 @@ public class TranscriptManager : MonoBehaviour
 {
     [SerializeField] private SpeechToTextAgent sttAgent;
     [SerializeField] private SessionManager sessionManager;
-    [SerializeField] private ElevenLabsProvider elevenLabsProvider;
+    [SerializeField] private ElevenLabsTimestampProvider elevenLabsProvider; // 원본 ElevenLabsProvider 대신 타임스탬프 JSON을 남기는 제공자
 
     private StringBuilder transcript = new StringBuilder();
 
@@ -247,7 +247,7 @@ public class TranscriptManager : MonoBehaviour
         SaveFile("speech_metrics.json", SpeechMetricsJson);
     }
 
-    private SpeechTimeline BuildTimeline(List<WordTimestamp> words, float duration)
+    public static SpeechTimeline BuildTimeline(List<WordTimestamp> words, float duration)
     {
         List<SpeechSegment> segments = new List<SpeechSegment>();
         List<string> sentence = new List<string>();
@@ -299,7 +299,7 @@ public class TranscriptManager : MonoBehaviour
         };
     }
 
-    private SpeechMetrics BuildMetrics(List<WordTimestamp> words, float duration)
+    public static SpeechMetrics BuildMetrics(List<WordTimestamp> words, float duration)
     {
         Dictionary<string, List<float>> wordCounts = new Dictionary<string, List<float>>(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, List<float>> fillerCounts = new Dictionary<string, List<float>>();
@@ -360,7 +360,7 @@ public class TranscriptManager : MonoBehaviour
         };
     }
 
-    private string NormalizeWord(string text)
+    private static string NormalizeWord(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
             return string.Empty;
@@ -377,12 +377,12 @@ public class TranscriptManager : MonoBehaviour
         return normalized;
     }
 
-    private bool IsFiller(string word)
+    private static bool IsFiller(string word)
     {
         return word == "어" || word == "음" || word == "으음" || word == "엄";
     }
 
-    private void AddWordTime(Dictionary<string, List<float>> dictionary, string word, float time)
+    private static void AddWordTime(Dictionary<string, List<float>> dictionary, string word, float time)
     {
         if (!dictionary.ContainsKey(word))
             dictionary[word] = new List<float>();
@@ -390,7 +390,7 @@ public class TranscriptManager : MonoBehaviour
         dictionary[word].Add(time);
     }
 
-    private RepeatedWord[] ConvertWordCounts(Dictionary<string, List<float>> dictionary, int minimumCount)
+    private static RepeatedWord[] ConvertWordCounts(Dictionary<string, List<float>> dictionary, int minimumCount)
     {
         List<RepeatedWord> result = new List<RepeatedWord>();
 
@@ -412,7 +412,7 @@ public class TranscriptManager : MonoBehaviour
         return result.ToArray();
     }
 
-    private float RoundTime(float value)
+    private static float RoundTime(float value)
     {
         return Mathf.Round(value * 100f) / 100f;
     }
